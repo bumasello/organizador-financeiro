@@ -7,6 +7,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Optional;
 
 import io.github.bumasello.financas.domain.Compra;
 import io.github.bumasello.financas.domain.Parcela;
@@ -19,6 +20,87 @@ public class CompraRepository {
 
     public CompraRepository(Database database) {
         this.database = database;
+    }
+
+    public Optional<Long> salvarGerada(long usuarioId, long meioPagamentoId, Compra compra, List<Parcela> parcelas,
+            long recorrenciaId, YearMonth mesRecorrencia) throws SQLException {
+        if (usuarioId <= 0) {
+            throw new IllegalArgumentException("usuarioId não pode ser zero ou negativo");
+        }
+        if (meioPagamentoId <= 0) {
+            throw new IllegalArgumentException("meioPagamentoId não pode ser zero ou negativo");
+        }
+        if (recorrenciaId <= 0) {
+            throw new IllegalArgumentException("recorrenciaId não pode ser zero ou negativo");
+        }
+
+        if (compra == null) {
+            throw new IllegalArgumentException("compra nao pode ser nula");
+        }
+
+        if (mesRecorrencia == null) {
+            throw new IllegalArgumentException("mesRecorrencia nao pode ser nula");
+        }
+
+        long compraId;
+        String sqlCompra = """
+                INSERT INTO compra
+                  (usuario_id, meio_pagamento_id, data_compra, descricao, categoria, valor_total, quantidade_parcelas, recorrencia_id, mes_recorrencia)
+                VALUES
+                  (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (recorrencia_id, mes_recorrencia) DO NOTHING
+                RETURNING id
+                """;
+
+        String sqlParcela = """
+                INSERT INTO parcela
+                  (compra_id, numero, valor, mes_fatura)
+                VALUES
+                  (?, ?, ?, ?)
+                """;
+
+        try (Connection conn = this.database.abrirConn();) {
+            conn.setAutoCommit(false);
+            try (
+                    PreparedStatement pstmtCompra = conn.prepareStatement(sqlCompra);
+                    PreparedStatement pstmtParcela = conn.prepareStatement(sqlParcela)) {
+                pstmtCompra.setLong(1, usuarioId);
+                pstmtCompra.setLong(2, meioPagamentoId);
+                pstmtCompra.setObject(3, compra.dataCompra());
+                pstmtCompra.setString(4, compra.descricao());
+                pstmtCompra.setString(5, compra.categoria());
+                pstmtCompra.setBigDecimal(6, compra.valorTotal());
+                pstmtCompra.setInt(7, compra.quantidadeParcelas());
+                pstmtCompra.setLong(8, recorrenciaId);
+                pstmtCompra.setObject(9, mesRecorrencia.atDay(1));
+
+                try (ResultSet rsCompra = pstmtCompra.executeQuery();) {
+                    if (rsCompra.next()) {
+                        compraId = rsCompra.getLong(1);
+                    } else {
+                        return Optional.empty();
+                    }
+                }
+                for (Parcela p : parcelas) {
+                    pstmtParcela.setLong(1, compraId);
+                    pstmtParcela.setInt(2, p.numero());
+                    pstmtParcela.setBigDecimal(3, p.valor());
+                    pstmtParcela.setObject(4, p.mesFatura().atDay(1));
+
+                    pstmtParcela.addBatch();
+                }
+
+                pstmtParcela.executeBatch();
+
+                conn.commit();
+                return Optional.of(compraId);
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
+
+        }
+
     }
 
     public BigDecimal totalMes(long usuarioId, YearMonth mes) throws SQLException {
@@ -56,6 +138,9 @@ public class CompraRepository {
         }
         if (meioPagamentoId <= 0) {
             throw new IllegalArgumentException("meioPagamentoId não pode ser zero ou negativo");
+        }
+        if (compra == null) {
+            throw new IllegalArgumentException("compra nao pode ser nula");
         }
 
         long compraId;
