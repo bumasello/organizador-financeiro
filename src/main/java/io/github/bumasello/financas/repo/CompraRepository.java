@@ -5,9 +5,12 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import io.github.bumasello.financas.domain.Compra;
 import io.github.bumasello.financas.domain.Parcela;
@@ -20,6 +23,31 @@ public class CompraRepository {
 
     public CompraRepository(Database database) {
         this.database = database;
+    }
+
+    public Set<YearMonth> mesesGerados(long recorrenciaId) throws SQLException {
+        if (recorrenciaId <= 0) {
+            throw new IllegalArgumentException("recorrenciaId não pode ser zero ou negativo");
+        }
+
+        Set<YearMonth> meses = new HashSet<>();
+
+        String sql = """
+                SELECT mes_recorrencia FROM compra WHERE recorrencia_id = ?
+                """;
+
+        try (Connection conn = this.database.abrirConn(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setLong(1, recorrenciaId);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    meses.add(YearMonth.from(rs.getObject("mes_recorrencia", LocalDate.class)));
+                }
+            }
+
+        }
+
+        return meses;
     }
 
     public Optional<Long> salvarGerada(long usuarioId, long meioPagamentoId, Compra compra, List<Parcela> parcelas,

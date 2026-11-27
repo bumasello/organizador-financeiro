@@ -1,12 +1,7 @@
 package io.github.bumasello.financas;
 
-import java.math.BigDecimal;
 import java.sql.SQLException;
-import java.time.LocalDate;
-import java.time.YearMonth;
-import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import org.telegram.telegrambots.client.okhttp.OkHttpTelegramClient;
 import org.telegram.telegrambots.longpolling.TelegramBotsLongPollingApplication;
@@ -26,18 +21,11 @@ import io.github.bumasello.financas.conversa.Conversa;
 import io.github.bumasello.financas.conversa.ConversaCartao;
 import io.github.bumasello.financas.conversa.ConversaGasto;
 import io.github.bumasello.financas.conversa.ConversaObjetivo;
-import io.github.bumasello.financas.domain.CalculadoraFatura;
-import io.github.bumasello.financas.domain.Compra;
 import io.github.bumasello.financas.domain.EstadoConversa;
-import io.github.bumasello.financas.domain.MeioPagamento;
-import io.github.bumasello.financas.domain.Parcela;
-import io.github.bumasello.financas.domain.Recorrencia;
 import io.github.bumasello.financas.repo.AjusteRepository;
 import io.github.bumasello.financas.repo.CompraRepository;
 import io.github.bumasello.financas.repo.Database;
 import io.github.bumasello.financas.repo.MeioPagamentoRepository;
-import io.github.bumasello.financas.repo.RecorrenciaRepository;
-import io.github.bumasello.financas.repo.RecorrenciaSalva;
 import io.github.bumasello.financas.repo.UsuarioRepository;
 import io.github.bumasello.financas.service.DisponivelService;
 import io.github.bumasello.financas.telegram.FinancasBot;
