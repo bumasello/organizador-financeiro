@@ -1,6 +1,7 @@
 package io.github.bumasello.financas;
 
 import java.sql.SQLException;
+import java.time.YearMonth;
 import java.util.Map;
 
 import org.telegram.telegrambots.client.okhttp.OkHttpTelegramClient;
@@ -26,8 +27,10 @@ import io.github.bumasello.financas.repo.AjusteRepository;
 import io.github.bumasello.financas.repo.CompraRepository;
 import io.github.bumasello.financas.repo.Database;
 import io.github.bumasello.financas.repo.MeioPagamentoRepository;
+import io.github.bumasello.financas.repo.RecorrenciaRepository;
 import io.github.bumasello.financas.repo.UsuarioRepository;
 import io.github.bumasello.financas.service.DisponivelService;
+import io.github.bumasello.financas.service.GeradorRecorrencias;
 import io.github.bumasello.financas.telegram.FinancasBot;
 
 public class App {
@@ -80,6 +83,12 @@ public class App {
                 Map.entry(EstadoConversa.GASTO_PARCELAS, conversaGasto),
                 Map.entry(EstadoConversa.GASTO_CATEGORIA, conversaGasto),
                 Map.entry(EstadoConversa.GASTO_DATA_HOJE, conversaGasto));
+
+        GeradorRecorrencias geradorRecorrencias = new GeradorRecorrencias(meioPagamentoRepository, compraRepository,
+                new RecorrenciaRepository(database));
+
+        System.out.println(geradorRecorrencias.gerarAte(1, YearMonth.of(2027, 1)));
+        System.out.println(geradorRecorrencias.gerarAte(1, YearMonth.of(2027, 1)));
 
         bot.registerBot(token,
                 new FinancasBot(client, usuarioRepository, comandos,
