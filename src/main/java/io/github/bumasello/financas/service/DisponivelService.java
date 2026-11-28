@@ -20,12 +20,14 @@ public class DisponivelService {
     private final UsuarioRepository usuarioRepository;
     private final CompraRepository compraRepository;
     private final AjusteRepository ajusteRepository;
+    private final GeradorRecorrencias geradorRecorrencias;
 
     public DisponivelService(UsuarioRepository usuarioRepository, CompraRepository compraRepository,
-            AjusteRepository ajusteRepository) {
+            AjusteRepository ajusteRepository, GeradorRecorrencias geradorRecorrencias) {
         this.usuarioRepository = usuarioRepository;
         this.compraRepository = compraRepository;
         this.ajusteRepository = ajusteRepository;
+        this.geradorRecorrencias = geradorRecorrencias;
     }
 
     public Optional<ResumoMes> calcular(long chatId, YearMonth mes) throws SQLException {
@@ -49,6 +51,8 @@ public class DisponivelService {
         if (usuario.rendaMensal() == null) {
             return Optional.empty();
         }
+
+        this.geradorRecorrencias.gerarAte(usuario.id(), mes);
 
         BigDecimal renda = usuario.rendaMensal();
         BigDecimal aporte = usuario.aporteMensal();
