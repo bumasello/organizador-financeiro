@@ -15,12 +15,14 @@ import io.github.bumasello.financas.comandos.DisponivelComando;
 import io.github.bumasello.financas.comandos.GastoComando;
 import io.github.bumasello.financas.comandos.ObjetivoComando;
 import io.github.bumasello.financas.comandos.PerfilComando;
+import io.github.bumasello.financas.comandos.RecorrenciaComando;
 import io.github.bumasello.financas.comandos.StartComando;
 import io.github.bumasello.financas.config.Settings;
 import io.github.bumasello.financas.conversa.Conversa;
 import io.github.bumasello.financas.conversa.ConversaCartao;
 import io.github.bumasello.financas.conversa.ConversaGasto;
 import io.github.bumasello.financas.conversa.ConversaObjetivo;
+import io.github.bumasello.financas.conversa.ConversaRecorrencia;
 import io.github.bumasello.financas.domain.EstadoConversa;
 import io.github.bumasello.financas.repo.AjusteRepository;
 import io.github.bumasello.financas.repo.CompraRepository;
@@ -63,11 +65,14 @@ public class App {
                 new StartComando(usuarioRepository),
                 "/gasto", new GastoComando(usuarioRepository),
                 "/cartao", new CartaoComando(usuarioRepository),
+                "/recorrencias", new RecorrenciaComando(usuarioRepository),
                 "/ajuda", new AjudaComando());
 
         ConversaObjetivo conversaObjetivo = new ConversaObjetivo(usuarioRepository);
         ConversaCartao conversaCartao = new ConversaCartao(meioPagamentoRepository, usuarioRepository);
         ConversaGasto conversaGasto = new ConversaGasto(usuarioRepository, meioPagamentoRepository, compraRepository);
+        ConversaRecorrencia conversaRecorrencia = new ConversaRecorrencia(recorrenciaRepository,
+                meioPagamentoRepository, usuarioRepository);
 
         Map<EstadoConversa, Conversa> conversas = Map.ofEntries(
                 Map.entry(EstadoConversa.ESCOLHENDO_OBJETIVO, conversaObjetivo),
@@ -84,7 +89,8 @@ public class App {
                 Map.entry(EstadoConversa.GASTO_VALOR, conversaGasto),
                 Map.entry(EstadoConversa.GASTO_PARCELAS, conversaGasto),
                 Map.entry(EstadoConversa.GASTO_CATEGORIA, conversaGasto),
-                Map.entry(EstadoConversa.GASTO_DATA_HOJE, conversaGasto));
+                Map.entry(EstadoConversa.GASTO_DATA_HOJE, conversaGasto),
+                Map.entry(EstadoConversa.RECORRENCIA_MENU, conversaRecorrencia));
 
         bot.registerBot(token,
                 new FinancasBot(client, usuarioRepository, comandos,
