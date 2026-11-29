@@ -8,7 +8,6 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -20,6 +19,7 @@ import io.github.bumasello.financas.domain.Compra;
 import io.github.bumasello.financas.domain.EstadoConversa;
 import io.github.bumasello.financas.domain.MeioPagamento;
 import io.github.bumasello.financas.domain.Parcela;
+import io.github.bumasello.financas.domain.TipoCategoria;
 import io.github.bumasello.financas.domain.TipoPagamento;
 import io.github.bumasello.financas.domain.Usuario;
 import io.github.bumasello.financas.repo.CompraRepository;
@@ -31,8 +31,6 @@ import io.github.bumasello.financas.repo.UsuarioRepository;
  */
 public class ConversaGasto extends ConversaComRascunho<RascunhoGasto> {
     private static final ZoneId FUSO_SAO_PAULO = ZoneId.of("America/Sao_Paulo");
-    private static final List<String> CATEGORIAS = List.of("Alimentação", "Transporte", "Lazer", "Moradia", "Saúde",
-            "Compras", "Outros");
     private static final DateTimeFormatter FORMATADOR = DateTimeFormatter.ofPattern("d/M/uuuu")
             .withResolverStyle(ResolverStyle.STRICT);
     private final MeioPagamentoRepository meioPagamentoRepository;
@@ -142,7 +140,7 @@ public class ConversaGasto extends ConversaComRascunho<RascunhoGasto> {
                                 this.gravarRascunho(chatId, novoRascunhoGasto);
                                 this.usuarioRepository.atualizaEstado(chatId, EstadoConversa.GASTO_CATEGORIA);
 
-                                return new Resposta("Qual a categoria do gasto?", CATEGORIAS);
+                                return new Resposta("Qual a categoria do gasto?", TipoCategoria.botoes());
                             } catch (JsonProcessingException e) {
                                 e.printStackTrace();
                                 return new Resposta(
@@ -188,7 +186,7 @@ public class ConversaGasto extends ConversaComRascunho<RascunhoGasto> {
 
                             this.gravarRascunho(chatId, novoRascunhoGasto);
                             this.usuarioRepository.atualizaEstado(chatId, EstadoConversa.GASTO_CATEGORIA);
-                            return new Resposta("Qual a categoria do gasto?", CATEGORIAS);
+                            return new Resposta("Qual a categoria do gasto?", TipoCategoria.botoes());
                         } catch (JsonProcessingException e) {
                             e.printStackTrace();
                             return new Resposta(
@@ -205,15 +203,14 @@ public class ConversaGasto extends ConversaComRascunho<RascunhoGasto> {
                 case GASTO_CATEGORIA -> {
                     String categoria = texto.strip();
 
-                    Optional<String> categoriaVerificada = CATEGORIAS.stream()
-                            .filter(m -> m.equalsIgnoreCase(categoria)).findFirst();
+                    Optional<TipoCategoria> categoriaVerificada = TipoCategoria.buscar(categoria);
 
                     if (categoriaVerificada.isEmpty()) {
                         return new Resposta(
-                                "Por favor, selecione uma categoria válida.", CATEGORIAS);
+                                "Por favor, selecione uma categoria válida.", TipoCategoria.botoes());
                     }
 
-                    String categoriaFormatada = categoriaVerificada.get();
+                    String categoriaFormatada = categoriaVerificada.get().getNome();
 
                     try {
 
