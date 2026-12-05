@@ -6,6 +6,6 @@ import java.time.YearMonth;
 /**
  * RascunhoRecorrencia
  */
-public record RascunhoRecorrencia(long usuarioId, long meioPagamentoId, String descricao, String categoria,
-        BigDecimal valor, int diaCobranca, YearMonth mesInicio, YearMonth mesFim) {
+public record RascunhoRecorrencia(Long usuarioId, Long meioPagamentoId, String descricao, String categoria,
+        BigDecimal valor, Integer diaCobranca, YearMonth mesInicio, YearMonth mesFim) {
 }

@@ -16,10 +16,12 @@ public class AjudaComando implements Comando {
                 /start - cadastrar um usuário
                 /cartao - cadastrar um novo cartão
                 /gasto - cadastrar uma nova compra
+                /recorrencias - cadastrar uma assinatura ou compra que ocorre todo mês
                 /ajuda - esta lista
                 """;
 
-        List<String> botoes = List.of("/disponivel", "/perfil", "/objetivo", "/cartao", "/gasto", "/ajuda");
+        List<String> botoes = List.of("/disponivel", "/perfil", "/objetivo", "/cartao", "/gasto", "/recorrencias",
+                "/ajuda");
 
         return new Resposta(respostaTexto, botoes);
     }

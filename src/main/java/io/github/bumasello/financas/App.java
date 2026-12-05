@@ -90,7 +90,13 @@ public class App {
                 Map.entry(EstadoConversa.GASTO_PARCELAS, conversaGasto),
                 Map.entry(EstadoConversa.GASTO_CATEGORIA, conversaGasto),
                 Map.entry(EstadoConversa.GASTO_DATA_HOJE, conversaGasto),
-                Map.entry(EstadoConversa.RECORRENCIA_MENU, conversaRecorrencia));
+                Map.entry(EstadoConversa.RECORRENCIA_MENU, conversaRecorrencia),
+                Map.entry(EstadoConversa.RECORRENCIA_DESCRICAO, conversaRecorrencia),
+                Map.entry(EstadoConversa.RECORRENCIA_VALOR, conversaRecorrencia),
+                Map.entry(EstadoConversa.RECORRENCIA_CATEGORIA, conversaRecorrencia),
+                Map.entry(EstadoConversa.RECORRENCIA_CARTAO, conversaRecorrencia),
+                Map.entry(EstadoConversa.RECORRENCIA_COBRANCA, conversaRecorrencia),
+                Map.entry(EstadoConversa.RECORRENCIA_INICIO, conversaRecorrencia));
 
         bot.registerBot(token,
                 new FinancasBot(client, usuarioRepository, comandos,
