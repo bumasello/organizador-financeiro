@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.text.Normalizer;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -61,7 +62,7 @@ public class ConversaRecorrencia extends ConversaComRascunho<RascunhoRecorrencia
                     switch (texto.strip().toLowerCase()) {
                         case "listar" -> {
                             Optional<Usuario> optionalUsuário = this.usuarioRepository.buscaPorChatId(chatId);
-
+                            YearMonth mesAtual = YearMonth.now(ZoneId.of("America/Sao_Paulo"));
                             if (optionalUsuário.isEmpty()) {
                                 return new Resposta("Por favor digite /start para se cadastrar.");
                             }
@@ -77,21 +78,57 @@ public class ConversaRecorrencia extends ConversaComRascunho<RascunhoRecorrencia
                                         RecorrenciaComando.BOTOES);
                             }
 
-                            String recorrencias = recorrenciaSalvas.stream().map(r -> {
-                                Recorrencia recorrencia = r.recorrencia();
+                            String recorrencias = recorrenciaSalvas.stream()
+                                    .filter(r -> !r.recorrencia().encerradaAntesDe(mesAtual)).map(r -> {
+                                        Recorrencia recorrencia = r.recorrencia();
 
-                                return recorrencia.descricao() + " - " + FormatoMoeda.formatar(recorrencia.valor())
-                                        + " - dia " + recorrencia.diaCobranca();
-                            })
+                                        return recorrencia.descricao() + " - "
+                                                + FormatoMoeda.formatar(recorrencia.valor())
+                                                + " - dia " + recorrencia.diaCobranca();
+                                    })
                                     .collect(Collectors.joining("\n"));
+
+                            if (recorrencias.isEmpty()) {
+                                this.usuarioRepository.atualizaEstado(chatId, EstadoConversa.RECORRENCIA_MENU);
+                                return new Resposta(
+                                        "Você não possui recorrências cadastradas. Selecione 'Nova' no menu anterior para cadastrar uma recorrência.",
+                                        RecorrenciaComando.BOTOES);
+                            }
 
                             this.usuarioRepository.atualizaEstado(chatId, EstadoConversa.OCIOSO);
                             return new Resposta(recorrencias);
 
                         }
                         case "encerrar" -> {
-                            this.usuarioRepository.atualizaEstado(chatId, EstadoConversa.RECORRENCIA_MENU);
-                            return new Resposta("em breve");
+                            YearMonth mesAtual = YearMonth.now(ZoneId.of("America/Sao_Paulo"));
+                            Optional<Usuario> optionalUsuario = this.usuarioRepository.buscaPorChatId(chatId);
+
+                            if (optionalUsuario.isEmpty()) {
+                                this.usuarioRepository.atualizaEstado(chatId, EstadoConversa.OCIOSO);
+                                String resposta = """
+                                        Digite /start para registrar um novo usuário.
+                                        """;
+                                return new Resposta(
+                                        resposta);
+                            }
+
+                            Usuario usuario = optionalUsuario.get();
+
+                            List<RecorrenciaSalva> recorrenciaSalvas = this.recorrenciaRepository
+                                    .listaPorUsuario(usuario.id());
+
+                            List<String> botoes = recorrenciaSalvas.stream()
+                                    .filter(r -> !r.recorrencia().encerradaAntesDe(mesAtual))
+                                    .map(m -> m.id() + " - " + m.recorrencia().descricao()).toList();
+
+                            if (recorrenciaSalvas.isEmpty() || botoes.isEmpty()) {
+                                this.usuarioRepository.atualizaEstado(chatId, EstadoConversa.RECORRENCIA_MENU);
+                                return new Resposta(
+                                        "Nenhuma recorrência encontrada. Selecione 'Nova' para cadastrar uma recorrência.",
+                                        RecorrenciaComando.BOTOES);
+                            }
+                            this.usuarioRepository.atualizaEstado(chatId, EstadoConversa.RECORRENCIA_ENCERRAR);
+                            return new Resposta("Qual das suas recorrências você deseja encerrar?", botoes);
                         }
                         case "nova" -> {
                             this.usuarioRepository.atualizaEstado(chatId, EstadoConversa.RECORRENCIA_DESCRICAO);
@@ -130,7 +167,7 @@ public class ConversaRecorrencia extends ConversaComRascunho<RascunhoRecorrencia
                         RascunhoRecorrencia rascunhoRecorrencia = new RascunhoRecorrencia(usuario.id(), null, descricao,
                                 null,
                                 null,
-                                null, null, null);
+                                null, null, null, null);
 
                         this.gravarRascunho(chatId, rascunhoRecorrencia);
                         this.usuarioRepository.atualizaEstado(chatId, EstadoConversa.RECORRENCIA_VALOR);
@@ -162,7 +199,7 @@ public class ConversaRecorrencia extends ConversaComRascunho<RascunhoRecorrencia
                             RascunhoRecorrencia rascunhoRecorrencia = optionalRascunho.get();
 
                             RascunhoRecorrencia novoRascunho = new RascunhoRecorrencia(rascunhoRecorrencia.usuarioId(),
-                                    null, rascunhoRecorrencia.descricao(), null, valor, null, null, null);
+                                    null, rascunhoRecorrencia.descricao(), null, valor, null, null, null, null);
 
                             this.gravarRascunho(chatId, novoRascunho);
                             this.usuarioRepository.atualizaEstado(chatId, EstadoConversa.RECORRENCIA_CATEGORIA);
@@ -202,7 +239,7 @@ public class ConversaRecorrencia extends ConversaComRascunho<RascunhoRecorrencia
                         RascunhoRecorrencia novoRascunho = new RascunhoRecorrencia(rascunhoRecorrencia.usuarioId(),
                                 null, rascunhoRecorrencia.descricao(), categoria.getNome(), rascunhoRecorrencia.valor(),
                                 null, null,
-                                null);
+                                null, null);
 
                         this.gravarRascunho(chatId, novoRascunho);
 
@@ -248,7 +285,7 @@ public class ConversaRecorrencia extends ConversaComRascunho<RascunhoRecorrencia
                                 meioId, rascunhoRecorrencia.descricao(), rascunhoRecorrencia.categoria(),
                                 rascunhoRecorrencia.valor(),
                                 null, null,
-                                null);
+                                null, null);
 
                         this.gravarRascunho(chatId, novoRascunho);
                         this.usuarioRepository.atualizaEstado(chatId, EstadoConversa.RECORRENCIA_COBRANCA);
@@ -288,7 +325,7 @@ public class ConversaRecorrencia extends ConversaComRascunho<RascunhoRecorrencia
                                     rascunhoRecorrencia.meioPagamentoId(), rascunhoRecorrencia.descricao(),
                                     rascunhoRecorrencia.categoria(),
                                     rascunhoRecorrencia.valor(),
-                                    diaCobranca, null,
+                                    diaCobranca, null, null,
                                     null);
 
                             this.gravarRascunho(chatId, novoRascunho);
@@ -334,7 +371,7 @@ public class ConversaRecorrencia extends ConversaComRascunho<RascunhoRecorrencia
                                 normalizada.equals(
                                         this.normalizar("Este mês")) ? YearMonth.now(ZoneId.of("America/Sao_Paulo"))
                                                 : YearMonth.now(ZoneId.of("America/Sao_Paulo")).plusMonths(1),
-                                null);
+                                null, null);
 
                         Recorrencia recorrencia = new Recorrencia(novoRascunho.descricao(), novoRascunho.valor(),
                                 novoRascunho.categoria(), novoRascunho.diaCobranca(), novoRascunho.mesInicio(), null);
@@ -348,6 +385,112 @@ public class ConversaRecorrencia extends ConversaComRascunho<RascunhoRecorrencia
                         return new Resposta("Recorrência criada com sucesso. Recorrência: " + novoRascunho.descricao()
                                 + " de " + FormatoMoeda.formatar(novoRascunho.valor()) + " cadastrada, todo dia: "
                                 + novoRascunho.diaCobranca() + " a partir de " + novoRascunho.mesInicio());
+                    } catch (JsonProcessingException e) {
+                        return new Resposta("Não entendi o que foi digitado/selecionado.");
+                    }
+                }
+                case RECORRENCIA_ENCERRAR -> {
+                    YearMonth mesAtual = YearMonth.now(ZoneId.of("America/Sao_Paulo"));
+                    String recorrencia = texto.strip();
+                    long recorrenciaId;
+
+                    Optional<Usuario> optionalUsuario = this.usuarioRepository.buscaPorChatId(chatId);
+
+                    if (optionalUsuario.isEmpty()) {
+                        this.usuarioRepository.atualizaEstado(chatId, EstadoConversa.OCIOSO);
+                        String resposta = """
+                                Digite /start para registrar um novo usuário.
+                                """;
+                        return new Resposta(
+                                resposta);
+                    }
+
+                    Usuario usuario = optionalUsuario.get();
+
+                    List<RecorrenciaSalva> recorrenciaSalvas = this.recorrenciaRepository
+                            .listaPorUsuario(usuario.id());
+
+                    List<String> botoes = recorrenciaSalvas.stream()
+                            .filter(r -> !r.recorrencia().encerradaAntesDe(mesAtual))
+                            .map(m -> m.id() + " - " + m.recorrencia().descricao()).toList();
+
+                    try {
+                        recorrenciaId = Long.parseLong(recorrencia.split("-")[0].strip());
+                    } catch (NumberFormatException e) {
+                        return new Resposta("Não consegui entender o que você digitou. Selecione novamente.", botoes);
+                    }
+
+                    Optional<RecorrenciaSalva> optionalRecorrenciaSalva = recorrenciaSalvas.stream()
+                            .filter(m -> m.id() == recorrenciaId).findFirst();
+
+                    if (optionalRecorrenciaSalva.isEmpty()) {
+                        String resposta = """
+                                Não encontrei a recorrência que você enviou. Pode selecionar alguma da lista abaixo?
+                                        """;
+                        return new Resposta(
+                                resposta, botoes);
+                    }
+
+                    RecorrenciaSalva recorrenciaSalva = optionalRecorrenciaSalva.get();
+
+                    RascunhoRecorrencia rascunho = new RascunhoRecorrencia(usuario.id(), null, null, null, null, null,
+                            recorrenciaSalva.recorrencia().mesInicio(), null, recorrenciaSalva.id());
+
+                    try {
+                        this.gravarRascunho(chatId, rascunho);
+                    } catch (JsonProcessingException e) {
+                        return new Resposta("Não entendi o que foi digitado/selecionado.");
+                    }
+
+                    this.usuarioRepository.atualizaEstado(chatId, EstadoConversa.RECORRENCIA_ATE_QUANDO);
+                    return new Resposta("Até quando ainda cobra?",
+                            List.of("1 - Cobra este mês ainda", "2 - Já não cobra este mês"));
+                }
+                case RECORRENCIA_ATE_QUANDO -> {
+                    String valorString = texto.strip();
+                    String selecao;
+
+                    try {
+                        selecao = valorString.split("-")[0].strip();
+                    } catch (IndexOutOfBoundsException e) {
+                        return new Resposta("Selecione um dos dois abaixo.",
+                                List.of("1 - Cobra este mês ainda", "2 - Já não cobra este mês"));
+                    }
+
+                    if (!selecao.equals("1") && !selecao.equals("2")) {
+                        return new Resposta("Selecione um dos dois abaixo.",
+                                List.of("1 - Cobra este mês ainda", "2 - Já não cobra este mês"));
+                    }
+
+                    YearMonth mesFim = selecao.equals("1") ? YearMonth.now(ZoneId.of("America/Sao_Paulo"))
+                            : YearMonth.now(ZoneId.of("America/Sao_Paulo")).minusMonths(1);
+
+                    try {
+
+                        Optional<RascunhoRecorrencia> optionalRascunho = this.lerRascunho(chatId);
+
+                        if (optionalRascunho.isEmpty()) {
+                            this.usuarioRepository.atualizaEstado(chatId, EstadoConversa.RECORRENCIA_MENU);
+                            return new Resposta("Selecione 'Nova' para criar uma nova recorrência",
+                                    RecorrenciaComando.BOTOES);
+                        }
+
+                        RascunhoRecorrencia rascunhoRecorrencia = optionalRascunho.get();
+
+                        if (mesFim.isBefore(rascunhoRecorrencia.mesInicio())) {
+                            this.usuarioRepository.limpaContextoConversa(chatId);
+                            this.usuarioRepository.atualizaEstado(chatId, EstadoConversa.OCIOSO);
+                            return new Resposta("Essa recorrência ainda não começou.");
+                        }
+
+                        this.recorrenciaRepository.encerrar(rascunhoRecorrencia.recorrenciaId(),
+                                rascunhoRecorrencia.usuarioId(), mesFim);
+
+                        this.usuarioRepository.limpaContextoConversa(chatId);
+                        this.usuarioRepository.atualizaEstado(chatId, EstadoConversa.OCIOSO);
+                        return new Resposta("Recorrência encerrada. Última cobrança em: "
+                                + mesFim.format(DateTimeFormatter.ofPattern("MM/yyyy")));
+
                     } catch (JsonProcessingException e) {
                         return new Resposta("Não entendi o que foi digitado/selecionado.");
                     }

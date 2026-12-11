@@ -21,6 +21,59 @@ public class RecorrenciaRepository {
         this.database = database;
     }
 
+    public void encerrar(long recorrenciaId, long usuarioId, YearMonth mesFim) throws SQLException {
+
+        if (recorrenciaId == 0) {
+            throw new IllegalArgumentException("recorrenciaId não pode ser zero");
+        }
+
+        if (usuarioId == 0) {
+            throw new IllegalArgumentException("usuarioId não pode ser zero");
+        }
+
+        if (mesFim == null) {
+            throw new IllegalArgumentException("mesFim não pode ser nulo");
+        }
+
+        String sqlRecorrencia = """
+                UPDATE recorrencia
+                SET mes_fim = ?
+                WHERE id = ?
+                AND usuario_id = ?
+                """;
+
+        String sqlDeleteCompra = """
+                DELETE FROM compra
+                WHERE recorrencia_id = ?
+                AND mes_recorrencia > ?
+                AND usuario_id = ?
+                """;
+
+        try (Connection conn = this.database.abrirConn();) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement pstmt = conn.prepareStatement(sqlRecorrencia);
+                    PreparedStatement pstmtDelete = conn.prepareStatement(sqlDeleteCompra)) {
+                pstmt.setObject(1, mesFim.atDay(1));
+                pstmt.setLong(2, recorrenciaId);
+                pstmt.setLong(3, usuarioId);
+
+                pstmt.executeUpdate();
+
+                pstmtDelete.setLong(1, recorrenciaId);
+                pstmtDelete.setObject(2, mesFim.atDay(1));
+                pstmtDelete.setLong(3, usuarioId);
+
+                pstmtDelete.executeUpdate();
+
+                conn.commit();
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
+
+        }
+    }
+
     public List<RecorrenciaSalva> listaPorUsuario(long usuarioId) throws SQLException {
         if (usuarioId == 0) {
             throw new IllegalArgumentException("usuarioId não pode ser zero");

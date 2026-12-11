@@ -57,6 +57,14 @@ public record Recorrencia(String descricao, BigDecimal valor, String categoria, 
         return true;
     }
 
+    public boolean encerradaAntesDe(YearMonth mes) {
+        if (mesFim != null && mesFim.isBefore(mes)) {
+            return true;
+        }
+
+        return false;
+    }
+
     public LocalDate dataCobranca(YearMonth mes) {
         if (mes == null) {
             throw new IllegalArgumentException("mes não pode ser nulo");
