@@ -97,7 +97,7 @@ public class App {
                 Map.entry(EstadoConversa.RECORRENCIA_CARTAO, conversaRecorrencia),
                 Map.entry(EstadoConversa.RECORRENCIA_COBRANCA, conversaRecorrencia),
                 Map.entry(EstadoConversa.RECORRENCIA_INICIO, conversaRecorrencia));
-
+        
         bot.registerBot(token,
                 new FinancasBot(client, usuarioRepository, comandos,
                         conversas));
